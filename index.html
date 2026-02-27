@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serverless Notes Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; }
+        textarea { width: 100%; height: 100px; margin-bottom: 10px; padding: 8px; }
+        button { padding: 10px 20px; cursor: pointer; background: #FF9900; border: none; font-weight: bold; }
+        .note { background: #f4f4f4; padding: 15px; margin-top: 10px; border-radius: 5px; border-left: 4px solid #FF9900; }
+    </style>
+</head>
+<body>
+    <h2>☁️ My Cloud Notes</h2>
+    <textarea id="noteContent" placeholder="Write a test note here..."></textarea>
+    <button onclick="saveNote()">Save Note</button>
+
+    <h3>Saved Notes:</h3>
+    <div id="notesContainer">Loading...</div>
+
+    <script>
+        // ⚠️ REPLACE THIS with your actual API Gateway Invoke URL
+        // It should look like: https://xyz.execute-api.ap-south-1.amazonaws.com/dev/notes
+        const API_URL = 'https://x7andr6unc.execute-api.ap-south-1.amazonaws.com/dev/notes';
+
+        // Function to save data to DynamoDB via POST
+        async function saveNote() {
+            const content = document.getElementById('noteContent').value;
+            if (!content) return alert("Write something first!");
+
+            // We generate a simple unique ID using the current timestamp
+            const noteId = Date.now().toString(); 
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({ id: noteId, content: content })
+                });
+
+                if (response.ok) {
+                    document.getElementById('noteContent').value = ''; // Clear the text box
+                    fetchNotes(); // Refresh the list from the database
+                } else {
+                    alert("Error saving note. Check the console.");
+                }
+            } catch (error) {
+                console.error("Error:", error);
+            }
+        }
+
+        // Function to fetch data from DynamoDB via GET
+        async function fetchNotes() {
+            const container = document.getElementById('notesContainer');
+            
+            try {
+                const response = await fetch(API_URL);
+                const notes = await response.json();
+                
+                container.innerHTML = ''; // Clear loading text
+                
+                // Loop through the database items and put them on the screen
+                notes.forEach(note => {
+                    const div = document.createElement('div');
+                    div.className = 'note';
+                    div.textContent = note.content;
+                    container.appendChild(div);
+                });
+            } catch (error) {
+                console.error("Error:", error);
+                container.innerHTML = 'Failed to load notes. Check CORS or URL.';
+            }
+        }
+
+        // Fetch notes automatically as soon as you open the file
+        fetchNotes();
+    </script>
+</body>
+</html>
